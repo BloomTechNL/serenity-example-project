@@ -1,9 +1,11 @@
 import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ById, ByRole } from '@serenity-js/web';
+import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { LoginCredentialContext } from './login-credential-context';
 import { SessionRepresentation } from '../../ticketing-system/index';
+import { SESSION_COOKIE } from '../../ticketing-system/frontend/index';
 import { UseSupportDeskApi } from '../use-support-desk-api';
 
 export const login = () =>
@@ -11,11 +13,15 @@ export const login = () =>
         const credentials = UseScenarioContext.as(actor)
             .find(LoginCredentialContext, { actor: actor.name });
 
-        if (actor.hasAbilityTo(BrowseTheWeb)) {
+        if (actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()) {
             await loginThroughFrontend(actor, credentials);
         }
         else {
-            loginThroughApi(actor, credentials);
+            const token = await loginThroughApi(actor, credentials);
+
+            if (actor.hasAbilityTo(BrowseTheWeb)) {
+                await shareSessionWithBrowser(actor, token);
+            }
         }
     });
 
@@ -33,11 +39,21 @@ async function loginThroughFrontend(actor: UsesAbilities, credentials: LoginCred
     }
 }
 
-function loginThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): void {
-    const session = UseSupportDeskApi.as(actor).post<SessionRepresentation>('/login', {
+async function loginThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): Promise<string> {
+    const session = await UseSupportDeskApi.as(actor).post<SessionRepresentation>('/login', {
         username: credentials.username,
         password: credentials.password,
     }, 200);
 
     UseSupportDeskApi.as(actor).rememberSessionToken(session.token);
+
+    return session.token;
+}
+
+// Logged in through the API, so the browser gets the same session the frontend would have set.
+async function shareSessionWithBrowser(actor: UsesAbilities, token: string): Promise<void> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+
+    await page.navigateTo('/login');
+    await page.setCookie({ name: SESSION_COOKIE, value: token, httpOnly: true, sameSite: 'Strict' });
 }

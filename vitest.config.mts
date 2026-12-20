@@ -5,7 +5,7 @@ const local = process.env.ACCEPTANCE_TEST_MODE === 'LOCAL';
 export default defineConfig({
     test: {
         include: ['acceptance-tests/**/*.spec.ts'],
-        globalSetup: ['./acceptance-tests/frontend-server.global-setup.ts'],
+        globalSetup: ['./acceptance-tests/server-check.global-setup.ts'],
         setupFiles: [
             '@bloom-group/serenity-vitest/setup',
             './acceptance-tests/serenity.setup.ts',

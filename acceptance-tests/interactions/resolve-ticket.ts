@@ -1,5 +1,6 @@
 import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ByRole } from '@serenity-js/web';
+import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
@@ -14,11 +15,11 @@ export const resolveTicket = (label?: string) =>
             const qualifiers: Qualifiers = label ? { label } : {};
             const ticketContext = UseScenarioContext.as(actor).find(TicketContext, qualifiers);
 
-            if (actor.hasAbilityTo(BrowseTheWeb)) {
+            if (actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()) {
                 await resolveTicketThroughFrontend(actor, ticketContext);
             }
             else {
-                resolveTicketThroughApi(actor, ticketContext);
+                await resolveTicketThroughApi(actor, ticketContext);
             }
         },
     );
@@ -35,8 +36,8 @@ async function resolveTicketThroughFrontend(actor: UsesAbilities, ticketContext:
     }
 }
 
-function resolveTicketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): void {
-    UseSupportDeskApi.as(actor).post<TicketRepresentation>(
+async function resolveTicketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): Promise<void> {
+    await UseSupportDeskApi.as(actor).post<TicketRepresentation>(
         `/tickets/${ ticketContext.id }/resolve`, undefined, 200,
     );
 }

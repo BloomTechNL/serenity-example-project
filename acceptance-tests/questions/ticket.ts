@@ -22,7 +22,7 @@ export function ticket(label?: string) {
 
         return actor.hasAbilityTo(BrowseTheWeb)
             ? await ticketThroughFrontend(actor, ticketContext)
-            : ticketThroughApi(actor, ticketContext);
+            : await ticketThroughApi(actor, ticketContext);
     });
 }
 
@@ -37,8 +37,8 @@ async function ticketThroughFrontend(actor: UsesAbilities, ticketContext: Ticket
     };
 }
 
-function ticketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): TicketDetails {
-    const representation = UseSupportDeskApi.as(actor).get<TicketRepresentation>(`/tickets/${ ticketContext.id }`);
+async function ticketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): Promise<TicketDetails> {
+    const representation = await UseSupportDeskApi.as(actor).get<TicketRepresentation>(`/tickets/${ ticketContext.id }`);
 
     return {
         subject: representation.subject,

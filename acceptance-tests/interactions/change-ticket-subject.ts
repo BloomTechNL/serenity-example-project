@@ -1,5 +1,6 @@
 import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ByRole } from '@serenity-js/web';
+import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
@@ -18,11 +19,11 @@ export const changeTicketSubject = (newSubject: string, label?: string) =>
 
             const ticketContext = piece.value;
 
-            if (actor.hasAbilityTo(BrowseTheWeb)) {
+            if (actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()) {
                 await changeTicketSubjectThroughFrontend(actor, ticketContext, newSubject);
             }
             else {
-                changeTicketSubjectThroughApi(actor, ticketContext, newSubject);
+                await changeTicketSubjectThroughApi(actor, ticketContext, newSubject);
             }
 
             piece.replace(ticketContext.changeSubject(newSubject));
@@ -42,8 +43,8 @@ async function changeTicketSubjectThroughFrontend(actor: UsesAbilities, ticketCo
     }
 }
 
-function changeTicketSubjectThroughApi(actor: UsesAbilities, ticketContext: TicketContext, newSubject: string): void {
-    UseSupportDeskApi.as(actor).post<TicketRepresentation>(
+async function changeTicketSubjectThroughApi(actor: UsesAbilities, ticketContext: TicketContext, newSubject: string): Promise<void> {
+    await UseSupportDeskApi.as(actor).post<TicketRepresentation>(
         `/tickets/${ ticketContext.id }/subject`, { subject: newSubject }, 200,
     );
 }

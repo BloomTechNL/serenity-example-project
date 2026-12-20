@@ -1,17 +1,36 @@
 import { Ability, LogicError } from '@serenity-js/core';
 import { inThenPhase } from '@bloom-group/test-phase';
 
-import { ErrorRepresentation, HttpApi, HttpResponse } from '../ticketing-system/index';
+import { ErrorRepresentation, HttpResponse, SupportDeskApi } from '../ticketing-system/index';
 
+type Response<Body> = HttpResponse<Body | ErrorRepresentation>;
+
+/**
+ * Where the requests go: the in-memory `SupportDeskApi` (answers right away)
+ * or a running server over HTTP (answers later).
+ */
+interface SupportDeskConnection {
+    get<Body>(path: string, headers?: Record<string, string>): Response<Body> | Promise<Response<Body>>;
+    post<Body>(path: string, body?: unknown, headers?: Record<string, string>): Response<Body> | Promise<Response<Body>>;
+}
+
+/**
+ * Lets an actor call the support-desk API, either the in-memory one (INMEMORY
+ * mode) or the one of a running server, over HTTP (LOCAL mode).
+ */
 export class UseSupportDeskApi extends Ability {
 
-    static using(api: HttpApi): UseSupportDeskApi {
-        return new UseSupportDeskApi(api);
+    static inMemory(): UseSupportDeskApi {
+        return new UseSupportDeskApi(SupportDeskApi.instance());
+    }
+
+    static at(serverUrl: string): UseSupportDeskApi {
+        return new UseSupportDeskApi(new SupportDeskOverHttp(serverUrl));
     }
 
     private token: string | undefined;
 
-    constructor(private readonly api: HttpApi) {
+    constructor(private readonly connection: SupportDeskConnection) {
         super();
     }
 
@@ -19,16 +38,16 @@ export class UseSupportDeskApi extends Ability {
         this.token = token;
     }
 
-    get<ResponseBody>(path: string): ResponseBody {
-        return this.unwrap(this.api.get<ResponseBody>(path, this.headers()), 200, `GET ${ path }`);
+    async get<ResponseBody>(path: string): Promise<ResponseBody> {
+        return this.unwrap(await this.connection.get<ResponseBody>(path, this.headers()), 200, `GET ${ path }`);
     }
 
-    post<ResponseBody>(path: string, body?: unknown, expectedStatus = 201): ResponseBody {
+    async post<ResponseBody>(path: string, body?: unknown, expectedStatus = 201): Promise<ResponseBody> {
         if (inThenPhase()) {
             throw new LogicError(`POST ${ path } changes the system under test, which is not allowed in the Then phase`);
         }
 
-        return this.unwrap(this.api.post<ResponseBody>(path, body, this.headers()), expectedStatus, `POST ${ path }`);
+        return this.unwrap(await this.connection.post<ResponseBody>(path, body, this.headers()), expectedStatus, `POST ${ path }`);
     }
 
     private headers(): Record<string, string> {
@@ -38,7 +57,7 @@ export class UseSupportDeskApi extends Ability {
     }
 
     private unwrap<ResponseBody>(
-        response: HttpResponse<ResponseBody | ErrorRepresentation>,
+        response: Response<ResponseBody>,
         expectedStatus: number,
         requestLine: string,
     ): ResponseBody {
@@ -51,6 +70,33 @@ export class UseSupportDeskApi extends Ability {
         }
 
         return response.body as ResponseBody;
+    }
+}
+
+/**
+ * The support-desk API of a running server, which serves it under /api.
+ */
+class SupportDeskOverHttp implements SupportDeskConnection {
+
+    constructor(private readonly serverUrl: string) {
+    }
+
+    get<Body>(path: string, headers: Record<string, string> = {}): Promise<Response<Body>> {
+        return this.request<Body>('GET', path, undefined, headers);
+    }
+
+    post<Body>(path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Response<Body>> {
+        return this.request<Body>('POST', path, body, headers);
+    }
+
+    private async request<Body>(method: string, path: string, body: unknown, headers: Record<string, string>): Promise<Response<Body>> {
+        const response = await fetch(new URL(`/api${ path }`, this.serverUrl), {
+            method,
+            headers: { 'Content-Type': 'application/json', ...headers },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+
+        return { status: response.status, body: await response.json() as Body | ErrorRepresentation };
     }
 }
 

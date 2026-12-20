@@ -3,7 +3,7 @@
  * `ACCEPTANCE_TEST_MODE` environment variable:
  *
  * - `INMEMORY` (default): actors call the in-memory support-desk API directly, without any I/O.
- * - `LOCAL`: a frontend server is started locally and actors use it through a browser.
+ * - `LOCAL`: actors use an already running server (`npm start`): its frontend through a browser, and its API over HTTP.
  */
 export type AcceptanceTestMode = 'INMEMORY' | 'LOCAL';
 
@@ -17,4 +17,11 @@ export function acceptanceTestMode(): AcceptanceTestMode {
     }
 
     return mode as AcceptanceTestMode;
+}
+
+/**
+ * Where the server runs that LOCAL mode tests against; start it with `npm start`.
+ */
+export function serverUrl(): string {
+    return process.env.SERVER_URL ?? 'http://127.0.0.1:3000';
 }

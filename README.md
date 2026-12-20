@@ -121,18 +121,29 @@ environment variable (see [`acceptance-test-mode.ts`](acceptance-tests/acceptanc
 
 - **`INMEMORY`** (the default) — actors call the in-memory support-desk API
   directly. No I/O, so a full run takes well under a second.
-- **`LOCAL`** — a [global setup](acceptance-tests/frontend-server.global-setup.ts)
-  starts the [server-side rendered frontend](ticketing-system/frontend) on a
-  free local port, and actors use it through Chromium with Playwright.
+- **`LOCAL`** — actors use a [server](ticketing-system/frontend) that is
+  already running (start it with `npm start`): its server-side rendered
+  frontend through Chromium with Playwright, and its JSON API (under `/api`)
+  over HTTP. The tests never start the server themselves; if none is running,
+  the run fails straight away and says so.
 
-Only in `LOCAL` mode does the [cast](acceptance-tests/cast.ts) give actors the
-`BrowseTheWeb` ability (`BrowseTheWebWithPlaywright`). The interactions and
+The [`UseSupportDeskApi`](acceptance-tests/use-support-desk-api.ts) ability
+knows both: `UseSupportDeskApi.inMemory()` calls the in-memory API and
+`UseSupportDeskApi.at(serverUrl)` calls the running server. The
+[cast](acceptance-tests/cast.ts) picks the one for the mode, and only in
+`LOCAL` mode gives actors the `BrowseTheWeb` ability (`BrowseTheWebWithPlaywright`). The interactions and
 questions check `actor.hasAbilityTo(BrowseTheWeb)`: an actor who can browse
 the web gets the current `Page` from `BrowseTheWeb` and works with its
 elements directly (`navigateTo`, `locate(...).enterValue()`, `click()`,
 `text()`), finding them the way a screen reader would: by role and
 accessible name, such as `new ByRole('button', { name: 'Resolve', exact: true })`.
-Any other actor calls the API. Playwright's auto-waiting handles timing:
+Any other actor calls the API, and so does every actor in a `Given`: setting
+the scene through the API is fast, and only the `When` goes through the
+frontend. That works because in `LOCAL` mode the API and the frontend belong
+to the same running server, and because logging in through the API also hands
+the session to the actor's browser as the frontend's session cookie.
+
+Playwright's auto-waiting handles timing:
 after a form is submitted, the interaction reads the page's `role="status"`
 message, or the `role="alert"` message when something went wrong, and fails
 with the frontend's error if it is not the expected success message.
@@ -143,14 +154,23 @@ with the frontend's error if it is not the expected success message.
 npm install
 npm run lint
 npm test              # INMEMORY mode
-npm run test:local    # LOCAL mode, through the browser
 ```
+
+For `LOCAL` mode, start the server first and leave it running:
+
+```bash
+npm start             # in one terminal: the server at http://127.0.0.1:3000
+npm run test:local    # in another: LOCAL mode, through the browser
+```
+
+Set `SERVER_URL` to test against a server somewhere else, or `PORT` to
+start it on another port.
 
 `LOCAL` mode needs a browser for Playwright: run `npx playwright-core install
 chromium`, or use your installed Google Chrome with `BROWSER_CHANNEL=chrome`.
 Set `HEADED=true` to watch the browser.
 
-To click around in the frontend yourself, run `npm start` and open
+With the server running you can also click around yourself at
 <http://127.0.0.1:3000/register>.
 
 A pre-commit hook (via Husky) runs the type check, the linter and the test

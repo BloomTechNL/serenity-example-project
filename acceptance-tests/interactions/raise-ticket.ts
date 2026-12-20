@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ByRole, SelectOption } from '@serenity-js/web';
+import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
@@ -32,9 +33,9 @@ export const raiseTicket = (details: {
         const testId = UseScenarioContext.as(actor).findOne(TestIdentificationContext).id;
         const subject = `${ details.subject ?? randomSubject() } [${ testId }]`;
 
-        const id = actor.hasAbilityTo(BrowseTheWeb)
+        const id = actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()
             ? await raiseTicketThroughFrontend(actor, subject, details.priority)
-            : raiseTicketThroughApi(actor, subject, details.priority);
+            : await raiseTicketThroughApi(actor, subject, details.priority);
 
         const ticketContext = new TicketContext(id, subject);
 
@@ -61,9 +62,11 @@ async function raiseTicketThroughFrontend(actor: UsesAbilities, subject: string,
     return decodeURIComponent(pathname.replace('/tickets/', ''));
 }
 
-function raiseTicketThroughApi(actor: UsesAbilities, subject: string, priority?: TicketPriority): string {
-    return UseSupportDeskApi.as(actor).post<TicketRepresentation>('/tickets', {
+async function raiseTicketThroughApi(actor: UsesAbilities, subject: string, priority?: TicketPriority): Promise<string> {
+    const ticket = await UseSupportDeskApi.as(actor).post<TicketRepresentation>('/tickets', {
         subject,
         priority,
-    }).id;
+    });
+
+    return ticket.id;
 }

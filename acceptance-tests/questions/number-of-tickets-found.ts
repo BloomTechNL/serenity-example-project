@@ -15,7 +15,7 @@ export function numberOfTicketsFound(options: { searchTerm: Answerable<string> }
 
         return actor.hasAbilityTo(BrowseTheWeb)
             ? await numberOfTicketsFoundThroughFrontend(actor, query)
-            : numberOfTicketsFoundThroughApi(actor, query);
+            : await numberOfTicketsFoundThroughApi(actor, query);
     });
 }
 
@@ -29,8 +29,8 @@ async function numberOfTicketsFoundThroughFrontend(actor: UsesAbilities, query: 
     return results.length;
 }
 
-function numberOfTicketsFoundThroughApi(actor: UsesAbilities, query: URLSearchParams): number {
-    const matches = UseSupportDeskApi.as(actor).get<TicketRepresentation[]>(`/tickets/search?${ query.toString() }`);
+async function numberOfTicketsFoundThroughApi(actor: UsesAbilities, query: URLSearchParams): Promise<number> {
+    const matches = await UseSupportDeskApi.as(actor).get<TicketRepresentation[]>(`/tickets/search?${ query.toString() }`);
 
     return matches.length;
 }

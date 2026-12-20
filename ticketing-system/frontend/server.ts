@@ -29,6 +29,6 @@ export function startFrontend(port = 0, api = new SupportDeskApi()): Promise<Run
 
 if (require.main === module) {
     startFrontend(Number(process.env.PORT ?? 3000)).then(frontend => {
-        console.log(`Support desk frontend running at ${ frontend.url }`);
+        console.log(`Support desk running at ${ frontend.url }`);
     });
 }

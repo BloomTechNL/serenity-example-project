@@ -1,5 +1,6 @@
 import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ById, ByRole } from '@serenity-js/web';
+import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { LoginCredentialContext } from './login-credential-context';
@@ -10,11 +11,11 @@ export const register = () =>
     Interaction.where('#actor registers an account', async actor => {
         const credentials = LoginCredentialContext.random();
 
-        if (actor.hasAbilityTo(BrowseTheWeb)) {
+        if (actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()) {
             await registerThroughFrontend(actor, credentials);
         }
         else {
-            registerThroughApi(actor, credentials);
+            await registerThroughApi(actor, credentials);
         }
 
         UseScenarioContext.as(actor).add(credentials, { actor: actor.name });
@@ -34,8 +35,8 @@ async function registerThroughFrontend(actor: UsesAbilities, credentials: LoginC
     }
 }
 
-function registerThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): void {
-    UseSupportDeskApi.as(actor).post<AccountRepresentation>('/register', {
+async function registerThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): Promise<void> {
+    await UseSupportDeskApi.as(actor).post<AccountRepresentation>('/register', {
         username: credentials.username,
         password: credentials.password,
     });

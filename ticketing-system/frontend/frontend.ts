@@ -5,10 +5,10 @@ import { AccountRepresentation, SessionRepresentation, TicketRepresentation } fr
 
 import { errorPage, loginPage, newTicketPage, registerPage, searchResultsPage, ticketPage } from './pages';
 
-const SESSION_COOKIE = 'support-desk-session';
+export const SESSION_COOKIE = 'support-desk-session';
 
 /**
- * A server-side rendered frontend for the support desk.
+ * A server-side rendered frontend for the support desk, which also serves the API itself under /api.
  *
  * It talks to the support-desk API the way a backend-for-frontend would:
  * every form post turns into an API call, and the session token the API
@@ -16,6 +16,19 @@ const SESSION_COOKIE = 'support-desk-session';
  */
 export function createFrontend(api: HttpApi): express.Express {
     const app = express();
+
+    // The support-desk API itself, as JSON, for clients that are not a browser.
+    app.use('/api', express.json(), (request, response) => {
+        const headers: Record<string, string> = request.headers.authorization
+            ? { Authorization: request.headers.authorization }
+            : {};
+
+        const result = request.method === 'GET'
+            ? api.get(request.url, headers)
+            : api.post(request.url, request.body, headers);
+
+        response.status(result.status).json(result.body);
+    });
 
     app.use(express.urlencoded({ extended: false }));
 
