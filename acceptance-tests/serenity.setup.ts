@@ -1,6 +1,7 @@
 import { configure, engage } from '@serenity-js/core';
 import { Photographer, TakePhotosOfFailures } from '@serenity-js/web';
 import { resetPhase } from '@bloom-group/test-phase';
+import { reportPhasesToSerenity } from '@bloom-group/test-phase/serenity';
 import { chromium } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
@@ -14,6 +15,9 @@ import { Server, SupportDeskCast } from './cast';
 configure({
     crew: [ Photographer.whoWill(TakePhotosOfFailures) ],
 });
+
+// Reports Given, When and Then as steps, with what the actors do in them nested under them.
+reportPhasesToSerenity();
 
 let server: Server | undefined;
 
