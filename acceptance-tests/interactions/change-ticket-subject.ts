@@ -1,4 +1,5 @@
 import { Interaction } from '@serenity-js/core';
+import { BrowseTheWeb, ByCss, ByRole } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
@@ -11,15 +12,29 @@ export const changeTicketSubject = (newSubject: string, label?: string) =>
         label
             ? `#actor changes the subject of the ticket labelled ${ label } to "${ newSubject }"`
             : `#actor changes the subject of the ticket in the spotlight to "${ newSubject }"`,
-        actor => {
+        async actor => {
             const qualifiers: Qualifiers = label ? { label } : {};
             const piece = UseScenarioContext.as(actor).findPiece(TicketContext, qualifiers);
 
             const ticketContext = piece.value;
 
-            UseSupportDeskApi.as(actor).post<TicketRepresentation>(
-                `/tickets/${ ticketContext.id }/subject`, { subject: newSubject }, 200,
-            );
+            if (actor.hasAbilityTo(BrowseTheWeb)) {
+                const page = await BrowseTheWeb.as(actor).currentPage();
+
+                await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
+                await page.locate(new ByRole('textbox', { name: 'New subject', exact: true })).enterValue(newSubject);
+                await page.locate(new ByRole('button', { name: 'Change subject', exact: true })).click();
+
+                const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
+                if (outcome !== 'Subject changed') {
+                    throw new Error(`Changing the subject failed: ${ outcome }`);
+                }
+            }
+            else {
+                UseSupportDeskApi.as(actor).post<TicketRepresentation>(
+                    `/tickets/${ ticketContext.id }/subject`, { subject: newSubject }, 200,
+                );
+            }
 
             piece.replace(ticketContext.changeSubject(newSubject));
         },

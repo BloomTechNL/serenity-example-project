@@ -114,13 +114,44 @@ registers two parts:
   `@serenity-js/console-reporter`). Reporting crew members belong in its
   `crew` option, not in the worker-side setup.
 
+## Two modes: in memory and through the frontend
+
+The same scenarios run in two modes, picked with the `ACCEPTANCE_TEST_MODE`
+environment variable (see [`acceptance-test-mode.ts`](acceptance-tests/acceptance-test-mode.ts)):
+
+- **`INMEMORY`** (the default) — actors call the in-memory support-desk API
+  directly. No I/O, so a full run takes well under a second.
+- **`LOCAL`** — a [global setup](acceptance-tests/frontend-server.global-setup.ts)
+  starts the [server-side rendered frontend](ticketing-system/frontend) on a
+  free local port, and actors use it through Chromium with Playwright.
+
+Only in `LOCAL` mode does the [cast](acceptance-tests/cast.ts) give actors the
+`BrowseTheWeb` ability (`BrowseTheWebWithPlaywright`). The interactions and
+questions check `actor.hasAbilityTo(BrowseTheWeb)`: an actor who can browse
+the web gets the current `Page` from `BrowseTheWeb` and works with its
+elements directly (`navigateTo`, `locate(...).enterValue()`, `click()`,
+`text()`), finding them the way a screen reader would: by role and
+accessible name, such as `new ByRole('button', { name: 'Resolve', exact: true })`.
+Any other actor calls the API. Playwright's auto-waiting handles timing:
+after a form is submitted, the interaction reads the page's `role="status"`
+message, or the `role="alert"` message when something went wrong, and fails
+with the frontend's error if it is not the expected success message.
+
 ## Running the tests
 
 ```bash
 npm install
 npm run lint
-npm test
+npm test              # INMEMORY mode
+npm run test:local    # LOCAL mode, through the browser
 ```
+
+`LOCAL` mode needs a browser for Playwright: run `npx playwright-core install
+chromium`, or use your installed Google Chrome with `BROWSER_CHANNEL=chrome`.
+Set `HEADED=true` to watch the browser.
+
+To click around in the frontend yourself, run `npm start` and open
+<http://127.0.0.1:3000/register>.
 
 A pre-commit hook (via Husky) runs the type check, the linter and the test
 suite before every commit.

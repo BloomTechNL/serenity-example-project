@@ -1,4 +1,5 @@
 import { Question } from '@serenity-js/core';
+import { BrowseTheWeb, ById } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
@@ -9,9 +10,20 @@ import {TicketContext} from "../interactions/ticket-context";
 export function ticket(label?: string) {
     const description = label ? `ticket labelled ${ label }` : 'the ticket in the spotlight';
 
-    return Question.about(description, actor => {
+    return Question.about(description, async actor => {
         const qualifiers: Qualifiers = label ? { label } : {};
         const ticketContext = UseScenarioContext.as(actor).find(TicketContext, qualifiers);
+
+        if (actor.hasAbilityTo(BrowseTheWeb)) {
+            const page = await BrowseTheWeb.as(actor).currentPage();
+            await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
+
+            return {
+                subject: await page.locate(new ById('ticket-subject')).text(),
+                priority: await page.locate(new ById('ticket-priority')).text() as TicketPriority,
+                status: await page.locate(new ById('ticket-status')).text() as TicketStatus,
+            };
+        }
 
         const representation = UseSupportDeskApi.as(actor).get<TicketRepresentation>(`/tickets/${ ticketContext.id }`);
 
