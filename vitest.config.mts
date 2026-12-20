@@ -10,7 +10,6 @@ export default defineConfig({
             '@bloom-group/serenity-vitest/setup',
             './acceptance-tests/serenity.setup.ts',
         ],
-        // Driving a browser takes longer than calling the in-memory API.
         testTimeout: local ? 30_000 : 5_000,
         hookTimeout: local ? 30_000 : 10_000,
         reporters: [
@@ -18,11 +17,10 @@ export default defineConfig({
                 specDirectory: 'acceptance-tests/specs',
                 crew: [
                     '@serenity-js/console-reporter',
-                    // Turns each scenario into a JSON report: its step tree, with the
-                    // Photographer's screenshots attached to the steps they belong to.
-                    '@serenity-js/serenity-bdd',
-                    // Writes those reports and screenshots to disk, where `npm run report` finds them.
-                    ['@serenity-js/core:ArtifactArchiver', { outputDirectory: 'target/site/serenity' }],
+                    ['@serenity-js/html-reporter', {
+                        outputDirectory: 'target/site/serenity',
+                        specDirectory: 'acceptance-tests/specs',
+                    }],
                 ],
             }],
         ],
