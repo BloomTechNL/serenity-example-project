@@ -1,7 +1,7 @@
 import { Ability, LogicError } from '@serenity-js/core';
 import { inThenPhase } from '@bloom-group/test-phase';
 
-import { ErrorRepresentation, HttpResponse, SupportDeskApi } from '../ticketing-system/index';
+import { ErrorRepresentation, HttpResponse, SupportDeskApi } from '../../ticketing-system/index';
 
 type Response<Body> = HttpResponse<Body | ErrorRepresentation>;
 

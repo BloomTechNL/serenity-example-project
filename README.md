@@ -62,6 +62,10 @@ What the project shows, and what we aim for in every Bloom acceptance test suite
   resolving them, and searching by subject.
 - [`acceptance-tests/`](acceptance-tests) — the acceptance tests themselves,
   organised the Screenplay way:
+  - [`specs/`](acceptance-tests/specs) — the scenarios themselves
+    (`*.spec.ts`).
+  - [`abilities/`](acceptance-tests/abilities) — what lets an actor reach the
+    system: the support-desk API (in memory or over HTTP) and a browser.
   - [`interactions/`](acceptance-tests/interactions) — things an actor can
     *do* (register, log in, raise a ticket, resolve it, change its subject).
   - [`questions/`](acceptance-tests/questions) — things an actor can *ask*
@@ -81,7 +85,6 @@ What the project shows, and what we aim for in every Bloom acceptance test suite
     [`server-check.global-setup.ts`](acceptance-tests/server-check.global-setup.ts) —
     pick the mode the tests run in and, in `LOCAL` mode, check that the
     server is up before anything runs.
-  - `*.spec.ts` — the scenarios themselves.
 
 ## Why `serenity-scenario-context`?
 
@@ -101,8 +104,8 @@ raiseTicket({ label: 'login' });
 resolveTicket('billing');
 ```
 
-See [`acceptance-tests/ticket-resolving.spec.ts`](acceptance-tests/ticket-resolving.spec.ts)
-and [`acceptance-tests/ticket-subject.spec.ts`](acceptance-tests/ticket-subject.spec.ts)
+See [`acceptance-tests/specs/ticket-resolving.spec.ts`](acceptance-tests/specs/ticket-resolving.spec.ts)
+and [`acceptance-tests/specs/ticket-subject.spec.ts`](acceptance-tests/specs/ticket-subject.spec.ts)
 for the full scenarios, and the [package README](https://www.npmjs.com/package/@bloom-group/serenity-scenario-context)
 for more on the API.
 
@@ -119,7 +122,7 @@ await Then(() => chidi.attemptsTo(Ensure.that(ticket('billing'), property('statu
 
 The phase is used in two places:
 
-- **At runtime** — [`UseSupportDeskApi`](acceptance-tests/use-support-desk-api.ts)
+- **At runtime** — [`UseSupportDeskApi`](acceptance-tests/abilities/use-support-desk-api.ts)
   checks `inThenPhase()` and refuses `POST` requests there, so a `Then`
   can only observe the system, never change it. The phase is reset after
   each test in [`serenity.setup.ts`](acceptance-tests/serenity.setup.ts).
@@ -149,7 +152,7 @@ Because every actor in the cast shares the same `ScenarioContext`, the
 agent's `resolveTicket()` finds the ticket the customer just raised. A
 process can also nest another one with `subprocess(child, { childRole: 'parentRole' })`.
 See [`acceptance-tests/processes/`](acceptance-tests/processes) and
-[`acceptance-tests/ticket-handover.spec.ts`](acceptance-tests/ticket-handover.spec.ts).
+[`acceptance-tests/specs/ticket-handover.spec.ts`](acceptance-tests/specs/ticket-handover.spec.ts).
 
 [`eslint.config.mjs`](eslint.config.mjs) also turns on the package's
 `restrict-actor-usage` rule for the specs: an actor may only `attemptsTo(...)`
@@ -186,7 +189,7 @@ environment variable (see [`acceptance-test-mode.ts`](acceptance-tests/acceptanc
   over HTTP. The tests never start the server themselves; if none is running,
   the run fails straight away and says so.
 
-The [`UseSupportDeskApi`](acceptance-tests/use-support-desk-api.ts) ability
+The [`UseSupportDeskApi`](acceptance-tests/abilities/use-support-desk-api.ts) ability
 knows both: `UseSupportDeskApi.inMemory()` calls the in-memory API and
 `UseSupportDeskApi.at(serverUrl)` calls the running server. The
 [cast](acceptance-tests/cast.ts) picks the one for the mode, and only in
@@ -202,7 +205,7 @@ frontend.
 
 Logging in always goes through the API, so every follow-up interaction is
 authenticated. In `LOCAL` mode actors browse with
-[`BrowseTheWebWithPreparations`](acceptance-tests/browse-the-web-with-preparations.ts),
+[`BrowseTheWebWithPreparations`](acceptance-tests/abilities/browse-the-web-with-preparations.ts),
 a `BrowseTheWeb` that works with any browsing session (here Playwright's)
 and runs registered preparations before the browser is next used. An actor
 who can browse the web also signs in through the frontend's login form: in a
@@ -250,8 +253,8 @@ For a **new suite**, copy this project's setup and replace the system under test
 1. Take `package.json` (dependencies and scripts), `vitest.config.mts`,
    `eslint.config.mjs`, `tsconfig.json` and the Husky pre-commit hook.
 2. Take `cast.ts`, `serenity.setup.ts`, `acceptance-test-mode.ts` and
-   `server-check.global-setup.ts`, and swap in your own abilities in place
-   of `UseSupportDeskApi`.
+   `server-check.global-setup.ts`, and replace `UseSupportDeskApi` in
+   `abilities/` with your own abilities.
 3. Write interactions, questions, tasks and processes for your own domain,
    following the folders under [`acceptance-tests/`](acceptance-tests).
 

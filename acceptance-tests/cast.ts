@@ -3,9 +3,9 @@ import { PlaywrightBrowsingSessionWithBrowser } from '@serenity-js/playwright';
 import { type Browser, selectors } from 'playwright-core';
 
 import { ScenarioContext, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
-import { BrowseTheWebWithPreparations } from './browse-the-web-with-preparations';
+import { BrowseTheWebWithPreparations } from './abilities/browse-the-web-with-preparations';
 import { TestIdentificationContext } from './test-identification-context';
-import { UseSupportDeskApi } from './use-support-desk-api';
+import { UseSupportDeskApi } from './abilities/use-support-desk-api';
 
 /**
  * The running server and the browser to use it with, in LOCAL mode only.

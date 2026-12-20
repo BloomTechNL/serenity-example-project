@@ -15,7 +15,7 @@ export default defineConfig({
         hookTimeout: local ? 30_000 : 10_000,
         reporters: [
             ['@bloom-group/serenity-vitest', {
-                specDirectory: 'acceptance-tests',
+                specDirectory: 'acceptance-tests/specs',
                 crew: [
                     '@serenity-js/console-reporter',
                 ],

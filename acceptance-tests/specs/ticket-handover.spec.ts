@@ -3,9 +3,9 @@ import { Ensure, equals } from '@serenity-js/assertions';
 import { Given, Then, When } from '@bloom-group/test-phase';
 import { beforeEach, describe, it } from 'vitest';
 
-import { everyoneSignsUp } from './processes/everyone-signs-up';
-import { escalation, ticketHandover } from './processes/ticket-handover';
-import { ticket } from './questions/ticket';
+import { everyoneSignsUp } from '../processes/everyone-signs-up';
+import { escalation, ticketHandover } from '../processes/ticket-handover';
+import { ticket } from '../questions/ticket';
 
 describe('A customer and a support agent handing over a ticket', () => {
     let chidi: Actor;

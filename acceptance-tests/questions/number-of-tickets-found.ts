@@ -4,7 +4,7 @@ import { BrowseTheWeb, ByRole } from '@serenity-js/web';
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
 import { TestIdentificationContext } from '../test-identification-context';
-import { UseSupportDeskApi } from '../use-support-desk-api';
+import { UseSupportDeskApi } from '../abilities/use-support-desk-api';
 
 export function numberOfTicketsFound(options: { searchTerm: Answerable<string> }) {
     return Question.about('number of tickets found', async actor => {

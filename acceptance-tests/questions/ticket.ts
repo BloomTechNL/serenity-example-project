@@ -3,7 +3,7 @@ import { BrowseTheWeb, ById } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
-import { UseSupportDeskApi } from '../use-support-desk-api';
+import { UseSupportDeskApi } from '../abilities/use-support-desk-api';
 import { TicketPriority, TicketStatus } from '../interactions/raise-ticket';
 import {TicketContext} from "../interactions/ticket-context";
 

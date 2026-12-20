@@ -4,7 +4,7 @@ import { inGivenPhase } from '@bloom-group/test-phase';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { TicketRepresentation } from '../../ticketing-system/index';
-import { UseSupportDeskApi } from '../use-support-desk-api';
+import { UseSupportDeskApi } from '../abilities/use-support-desk-api';
 
 import { TicketContext } from './ticket-context';
 

@@ -4,8 +4,8 @@ import { BrowseTheWeb, ByCss, ById, ByRole, Page } from '@serenity-js/web';
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { LoginCredentialContext } from './login-credential-context';
 import { SessionRepresentation } from '../../ticketing-system/index';
-import { BrowseTheWebWithPreparations } from '../browse-the-web-with-preparations';
-import { UseSupportDeskApi } from '../use-support-desk-api';
+import { BrowseTheWebWithPreparations } from '../abilities/browse-the-web-with-preparations';
+import { UseSupportDeskApi } from '../abilities/use-support-desk-api';
 import {inGivenPhase} from "@bloom-group/test-phase";
 
 /**

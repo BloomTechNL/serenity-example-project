@@ -3,10 +3,10 @@ import { Ensure, equals, property } from '@serenity-js/assertions';
 import { Given, Then, When } from '@bloom-group/test-phase';
 import { beforeEach, describe, it } from 'vitest';
 
-import { raiseTicket } from './interactions/raise-ticket';
-import { resolveTicket } from './interactions/resolve-ticket';
-import { ticket } from './questions/ticket';
-import { signUp } from './tasks/sign-up';
+import { raiseTicket } from '../interactions/raise-ticket';
+import { resolveTicket } from '../interactions/resolve-ticket';
+import { ticket } from '../questions/ticket';
+import { signUp } from '../tasks/sign-up';
 
 describe('A support agent using the scenario context', () => {
     let chidi: Actor;
