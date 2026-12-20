@@ -1,10 +1,19 @@
-import { engage } from '@serenity-js/core';
+import { configure, engage } from '@serenity-js/core';
+import { Photographer, TakePhotosOfFailures } from '@serenity-js/web';
 import { resetPhase } from '@bloom-group/test-phase';
 import { chromium } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
 import { acceptanceTestMode, serverUrl } from './acceptance-test-mode';
 import { Server, SupportDeskCast } from './cast';
+
+// The Photographer has to run here, in the worker, next to the actors.
+// Its photos travel with the test's other events to the reporter's crew.
+// `configure` also resets the cast and timeouts to their defaults,
+// which is harmless here: the cast is engaged per test, below.
+configure({
+    crew: [ Photographer.whoWill(TakePhotosOfFailures) ],
+});
 
 let server: Server | undefined;
 

@@ -18,6 +18,11 @@ export default defineConfig({
                 specDirectory: 'acceptance-tests/specs',
                 crew: [
                     '@serenity-js/console-reporter',
+                    // Turns each scenario into a JSON report: its step tree, with the
+                    // Photographer's screenshots attached to the steps they belong to.
+                    '@serenity-js/serenity-bdd',
+                    // Writes those reports and screenshots to disk, where `npm run report` finds them.
+                    ['@serenity-js/core:ArtifactArchiver', { outputDirectory: 'target/site/serenity' }],
                 ],
             }],
         ],

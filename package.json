@@ -8,6 +8,8 @@
     "start": "tsx ticketing-system/frontend/server.ts",
     "test": "vitest run",
     "test:local": "ACCEPTANCE_TEST_MODE=LOCAL vitest run",
+    "report:install": "serenity-bdd update",
+    "report": "serenity-bdd run --source target/site/serenity --destination target/site/serenity",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "prepare": "husky"
@@ -15,12 +17,13 @@
   "devDependencies": {
     "@bloom-group/serenity-process": "^0.2.2",
     "@bloom-group/serenity-scenario-context": "^1.2.3",
-    "@bloom-group/serenity-vitest": "^0.1.0",
+    "@bloom-group/serenity-vitest": "^0.1.1",
     "@bloom-group/test-phase": "^0.1.2",
     "@serenity-js/assertions": "^3.49.3",
     "@serenity-js/console-reporter": "^3.49.3",
     "@serenity-js/core": "^3.49.3",
     "@serenity-js/playwright": "^3.49.3",
+    "@serenity-js/serenity-bdd": "^3.49.3",
     "@serenity-js/web": "^3.49.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.5.1",
