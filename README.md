@@ -1,12 +1,61 @@
 # Serenity Example Project
 
-An example project showing how to write acceptance tests with
-[Serenity/JS](https://serenity-js.org/) (the Screenplay Pattern) combined
-with [`@bloom-group/serenity-scenario-context`](https://www.npmjs.com/package/@bloom-group/serenity-scenario-context),
-an Ability that gives actors a type-safe, qualifier-aware place to remember
-scenario state.
+**The target standard for acceptance tests in Bloom projects.**
+
+This project shows how Bloom writes acceptance tests: with the latest
+[Serenity/JS](https://serenity-js.org/) (the Screenplay Pattern), on
+[Vitest](https://vitest.dev), together with all of Bloom's own testing
+packages. It shows how they fit together in one working test suite.
+
+Use it as:
+
+- **a reference** — how to model actors, abilities, interactions,
+  questions, tasks and processes, and how Bloom's packages work together;
+- **a starting point** — for a new acceptance test suite in a Bloom
+  project, copy the setup (Vitest config, cast, Serenity setup, lint
+  config, modes) and replace the ticketing system with your own;
+- **a target** — for an existing suite: compare it with this project and
+  move it closer, one step at a time.
+
+It is kept up to date with the latest Serenity/JS and Bloom package
+versions. If a new release or practice changes how we write acceptance
+tests, it is adopted here first.
+
+## Bloom packages used
+
+| Package | What it does here |
+| --- | --- |
+| [`@bloom-group/serenity-scenario-context`](https://www.npmjs.com/package/@bloom-group/serenity-scenario-context) | Gives actors a type-safe, qualifier-aware place to remember scenario state, such as the ticket just raised. |
+| [`@bloom-group/test-phase`](https://github.com/BloomTechNL/test-phase) | Splits every scenario into `Given`, `When` and `Then`. The phase is checked at runtime and by ESLint rules. |
+| [`@bloom-group/serenity-process`](https://github.com/BloomTechNL/serenity-process) | Scenarios with several actors, each playing a role in a `Process`. |
+| [`@bloom-group/serenity-vitest`](https://github.com/BloomTechNL/serenity-vitest) | Runs Serenity/JS on Vitest, with Serenity/JS reporting. |
+
+Each package gets its own section below.
+
+## The standard in short
+
+What the project shows, and what we aim for in every Bloom acceptance test suite:
+
+- **Screenplay all the way.** Specs only talk to actors. Everything an
+  actor does is an interaction, task or process, and everything it checks
+  is a question.
+- **Given, When, Then.** One of each per scenario, with assertions only in
+  `Then`, and a `Then` that only observes the system and never changes it.
+- **State lives in the scenario context**, not in variables passed between
+  steps: an interaction acts on the object in the spotlight, or one
+  picked out by a qualifier.
+- **One scenario, several ways to run it.** The same specs run fast in
+  memory and through the real frontend and API. Abilities decide how an
+  actor reaches the system, so specs and tasks don't need to know.
+- **Set the scene fast, test the real path.** `Given` goes through the API;
+  the `When` goes through the frontend if the actor can browse the web.
+- **Find elements as users do:** by role and accessible name.
+- **Rules are enforced, not just agreed.** Linting, type checking and the
+  test suite run before every commit.
 
 ## Layout
+
+
 
 - [`ticketing-system/`](ticketing-system) — a tiny in-memory "system under
   test": a support-desk API for registering agents, raising tickets,
@@ -28,6 +77,10 @@ scenario state.
   - [`serenity.setup.ts`](acceptance-tests/serenity.setup.ts) — a Vitest
     setup file that engages a fresh cast before every test, so
     specs just call `actorCalled('Name')`.
+  - [`acceptance-test-mode.ts`](acceptance-tests/acceptance-test-mode.ts) and
+    [`server-check.global-setup.ts`](acceptance-tests/server-check.global-setup.ts) —
+    pick the mode the tests run in and, in `LOCAL` mode, check that the
+    server is up before anything runs.
   - `*.spec.ts` — the scenarios themselves.
 
 ## Why `serenity-scenario-context`?
@@ -97,6 +150,12 @@ agent's `resolveTicket()` finds the ticket the customer just raised. A
 process can also nest another one with `subprocess(child, { childRole: 'parentRole' })`.
 See [`acceptance-tests/processes/`](acceptance-tests/processes) and
 [`acceptance-tests/ticket-handover.spec.ts`](acceptance-tests/ticket-handover.spec.ts).
+
+[`eslint.config.mjs`](eslint.config.mjs) also turns on the package's
+`restrict-actor-usage` rule for the specs: an actor may only `attemptsTo(...)`
+or be bound to a role in a process's `.with(...)`. Any other use, such as
+passing the actor to a helper function, is a lint error. Use `actor.name`
+instead.
 
 ## Running on Vitest with `serenity-vitest`
 
@@ -183,3 +242,29 @@ With the server running you can also click around yourself at
 
 A pre-commit hook (via Husky) runs the type check, the linter and the test
 suite before every commit.
+
+## Starting or evolving a suite in a Bloom project
+
+For a **new suite**, copy this project's setup and replace the system under test:
+
+1. Take `package.json` (dependencies and scripts), `vitest.config.mts`,
+   `eslint.config.mjs`, `tsconfig.json` and the Husky pre-commit hook.
+2. Take `cast.ts`, `serenity.setup.ts`, `acceptance-test-mode.ts` and
+   `server-check.global-setup.ts`, and swap in your own abilities in place
+   of `UseSupportDeskApi`.
+3. Write interactions, questions, tasks and processes for your own domain,
+   following the folders under [`acceptance-tests/`](acceptance-tests).
+
+For an **existing suite**, move toward this project one step at a time.
+Each of these is useful on its own:
+
+- run on Vitest with `serenity-vitest`;
+- split scenarios into `Given`, `When`, `Then` with `test-phase`, and turn
+  on its ESLint rules;
+- replace state passed between steps with `serenity-scenario-context`;
+- model multi-actor flows as processes with `serenity-process`;
+- add a fast in-memory mode next to the mode that goes through the real system.
+
+If your project needs something this project doesn't show yet, it
+probably belongs here too: propose adding it, so the standard keeps up with
+real projects.
