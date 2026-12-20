@@ -5,7 +5,7 @@ import { AccountRepresentation, SessionRepresentation, TicketRepresentation } fr
 
 import { errorPage, loginPage, newTicketPage, registerPage, searchResultsPage, ticketPage } from './pages';
 
-export const SESSION_COOKIE = 'support-desk-session';
+const SESSION_COOKIE = 'support-desk-session';
 
 /**
  * A server-side rendered frontend for the support desk, which also serves the API itself under /api.

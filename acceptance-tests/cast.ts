@@ -1,8 +1,9 @@
 import { Actor, Cast } from '@serenity-js/core';
-import { BrowseTheWebWithPlaywright } from '@serenity-js/playwright';
-import type { Browser } from 'playwright-core';
+import { PlaywrightBrowsingSessionWithBrowser } from '@serenity-js/playwright';
+import { type Browser, selectors } from 'playwright-core';
 
 import { ScenarioContext, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
+import { BrowseTheWebWithPreparations } from './browse-the-web-with-preparations';
 import { TestIdentificationContext } from './test-identification-context';
 import { UseSupportDeskApi } from './use-support-desk-api';
 
@@ -27,7 +28,9 @@ export class SupportDeskCast implements Cast {
         if (this.server) {
             actor.whoCan(
                 UseSupportDeskApi.at(this.server.url),
-                BrowseTheWebWithPlaywright.using(this.server.browser, { baseURL: this.server.url }),
+                BrowseTheWebWithPreparations.using(
+                    new PlaywrightBrowsingSessionWithBrowser(this.server.browser, { baseURL: this.server.url }, {}, selectors),
+                ),
             );
         }
         else {

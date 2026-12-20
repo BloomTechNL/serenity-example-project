@@ -1,33 +1,49 @@
-import { Interaction, UsesAbilities } from '@serenity-js/core';
-import { BrowseTheWeb, ByCss, ById, ByRole } from '@serenity-js/web';
-import { inGivenPhase } from '@bloom-group/test-phase';
+import { Interaction } from '@serenity-js/core';
+import { BrowseTheWeb, ByCss, ById, ByRole, Page } from '@serenity-js/web';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
 import { LoginCredentialContext } from './login-credential-context';
 import { SessionRepresentation } from '../../ticketing-system/index';
-import { SESSION_COOKIE } from '../../ticketing-system/frontend/index';
+import { BrowseTheWebWithPreparations } from '../browse-the-web-with-preparations';
 import { UseSupportDeskApi } from '../use-support-desk-api';
+import {inGivenPhase} from "@bloom-group/test-phase";
 
+/**
+ * Always logs in through the API first, so every follow-up interaction that
+ * calls the API is authenticated.
+ *
+ * An actor who can browse the web also signs their browser in, through the
+ * frontend's login form:
+ *
+ * - in a Given, that is only setting the scene, so the sign-in is registered
+ *   with `BrowseTheWebWithPreparations` and runs lazily, the first time a
+ *   later interaction or question actually uses the browser;
+ * - in any other phase, logging in is what the scenario is about, so the
+ *   browser signs in right away.
+ */
 export const login = () =>
     Interaction.where('#actor logs in', async actor => {
         const credentials = UseScenarioContext.as(actor)
             .find(LoginCredentialContext, { actor: actor.name });
 
-        if (actor.hasAbilityTo(BrowseTheWeb) && ! inGivenPhase()) {
-            await loginThroughFrontend(actor, credentials);
-        }
-        else {
-            const token = await loginThroughApi(actor, credentials);
+        const session = await UseSupportDeskApi.as(actor).post<SessionRepresentation>('/login', {
+            username: credentials.username,
+            password: credentials.password,
+        }, 200);
 
-            if (actor.hasAbilityTo(BrowseTheWeb)) {
-                await shareSessionWithBrowser(actor, token);
-            }
+        UseSupportDeskApi.as(actor).rememberSessionToken(session.token);
+
+        if (actor.hasAbilityTo(BrowseTheWebWithPreparations) && inGivenPhase()) {
+            BrowseTheWebWithPreparations.as(actor).prepare(page => signInBrowser(page, credentials));
+        }
+
+        if (actor.hasAbilityTo(BrowseTheWeb) && !inGivenPhase()) {
+            const page = await BrowseTheWeb.as(actor).currentPage();
+            await signInBrowser(page, credentials);
         }
     });
 
-async function loginThroughFrontend(actor: UsesAbilities, credentials: LoginCredentialContext): Promise<void> {
-    const page = await BrowseTheWeb.as(actor).currentPage();
-
+async function signInBrowser(page: Page, credentials: LoginCredentialContext): Promise<void> {
     await page.navigateTo('/login');
     await page.locate(new ByRole('textbox', { name: 'Username', exact: true })).enterValue(credentials.username);
     await page.locate(new ById('password')).enterValue(credentials.password);
@@ -35,25 +51,6 @@ async function loginThroughFrontend(actor: UsesAbilities, credentials: LoginCred
 
     const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
     if (outcome !== 'You are logged in') {
-        throw new Error(`Logging in failed: ${ outcome }`);
+        throw new Error(`Signing in the browser failed: ${ outcome }`);
     }
-}
-
-async function loginThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): Promise<string> {
-    const session = await UseSupportDeskApi.as(actor).post<SessionRepresentation>('/login', {
-        username: credentials.username,
-        password: credentials.password,
-    }, 200);
-
-    UseSupportDeskApi.as(actor).rememberSessionToken(session.token);
-
-    return session.token;
-}
-
-// Logged in through the API, so the browser gets the same session the frontend would have set.
-async function shareSessionWithBrowser(actor: UsesAbilities, token: string): Promise<void> {
-    const page = await BrowseTheWeb.as(actor).currentPage();
-
-    await page.navigateTo('/login');
-    await page.setCookie({ name: SESSION_COOKIE, value: token, httpOnly: true, sameSite: 'Strict' });
 }

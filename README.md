@@ -131,7 +131,7 @@ The [`UseSupportDeskApi`](acceptance-tests/use-support-desk-api.ts) ability
 knows both: `UseSupportDeskApi.inMemory()` calls the in-memory API and
 `UseSupportDeskApi.at(serverUrl)` calls the running server. The
 [cast](acceptance-tests/cast.ts) picks the one for the mode, and only in
-`LOCAL` mode gives actors the `BrowseTheWeb` ability (`BrowseTheWebWithPlaywright`). The interactions and
+`LOCAL` mode gives actors a `BrowseTheWeb` ability, backed by a Playwright browsing session. The interactions and
 questions check `actor.hasAbilityTo(BrowseTheWeb)`: an actor who can browse
 the web gets the current `Page` from `BrowseTheWeb` and works with its
 elements directly (`navigateTo`, `locate(...).enterValue()`, `click()`,
@@ -139,9 +139,17 @@ elements directly (`navigateTo`, `locate(...).enterValue()`, `click()`,
 accessible name, such as `new ByRole('button', { name: 'Resolve', exact: true })`.
 Any other actor calls the API, and so does every actor in a `Given`: setting
 the scene through the API is fast, and only the `When` goes through the
-frontend. That works because in `LOCAL` mode the API and the frontend belong
-to the same running server, and because logging in through the API also hands
-the session to the actor's browser as the frontend's session cookie.
+frontend.
+
+Logging in always goes through the API, so every follow-up interaction is
+authenticated. In `LOCAL` mode actors browse with
+[`BrowseTheWebWithPreparations`](acceptance-tests/browse-the-web-with-preparations.ts),
+a `BrowseTheWeb` that works with any browsing session (here Playwright's)
+and runs registered preparations before the browser is next used. An actor
+who can browse the web also signs in through the frontend's login form: in a
+`Given`, `login` registers that sign-in synchronously, so it only runs once
+an interaction or question actually opens a page; in any other phase it signs
+in right away.
 
 Playwright's auto-waiting handles timing:
 after a form is submitted, the interaction reads the page's `role="status"`
