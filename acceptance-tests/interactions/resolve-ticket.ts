@@ -1,4 +1,4 @@
-import { Interaction } from '@serenity-js/core';
+import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ByRole } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
@@ -15,21 +15,28 @@ export const resolveTicket = (label?: string) =>
             const ticketContext = UseScenarioContext.as(actor).find(TicketContext, qualifiers);
 
             if (actor.hasAbilityTo(BrowseTheWeb)) {
-                const page = await BrowseTheWeb.as(actor).currentPage();
-
-                await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
-                await page.locate(new ByRole('button', { name: 'Resolve', exact: true })).click();
-
-                const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
-                if (outcome !== 'Ticket resolved') {
-                    throw new Error(`Resolving the ticket failed: ${ outcome }`);
-                }
-
-                return;
+                await resolveTicketThroughFrontend(actor, ticketContext);
             }
-
-            UseSupportDeskApi.as(actor).post<TicketRepresentation>(
-                `/tickets/${ ticketContext.id }/resolve`, undefined, 200,
-            );
+            else {
+                resolveTicketThroughApi(actor, ticketContext);
+            }
         },
     );
+
+async function resolveTicketThroughFrontend(actor: UsesAbilities, ticketContext: TicketContext): Promise<void> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+
+    await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
+    await page.locate(new ByRole('button', { name: 'Resolve', exact: true })).click();
+
+    const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
+    if (outcome !== 'Ticket resolved') {
+        throw new Error(`Resolving the ticket failed: ${ outcome }`);
+    }
+}
+
+function resolveTicketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): void {
+    UseSupportDeskApi.as(actor).post<TicketRepresentation>(
+        `/tickets/${ ticketContext.id }/resolve`, undefined, 200,
+    );
+}

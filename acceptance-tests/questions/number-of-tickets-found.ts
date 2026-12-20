@@ -1,4 +1,4 @@
-import { Answerable, Question } from '@serenity-js/core';
+import { Answerable, Question, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByRole } from '@serenity-js/web';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
@@ -13,18 +13,24 @@ export function numberOfTicketsFound(options: { searchTerm: Answerable<string> }
 
         const query = new URLSearchParams({ subject: searchTerm, testId });
 
-        if (actor.hasAbilityTo(BrowseTheWeb)) {
-            const page = await BrowseTheWeb.as(actor).currentPage();
-            await page.navigateTo(`/tickets/search?${ query.toString() }`);
-
-            const results = await page.locate(new ByRole('list', { name: 'Search results', exact: true }))
-                .elements(new ByRole('listitem', {}));
-
-            return results.length;
-        }
-
-        const matches = UseSupportDeskApi.as(actor).get<TicketRepresentation[]>(`/tickets/search?${ query.toString() }`);
-
-        return matches.length;
+        return actor.hasAbilityTo(BrowseTheWeb)
+            ? await numberOfTicketsFoundThroughFrontend(actor, query)
+            : numberOfTicketsFoundThroughApi(actor, query);
     });
+}
+
+async function numberOfTicketsFoundThroughFrontend(actor: UsesAbilities, query: URLSearchParams): Promise<number> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+    await page.navigateTo(`/tickets/search?${ query.toString() }`);
+
+    const results = await page.locate(new ByRole('list', { name: 'Search results', exact: true }))
+        .elements(new ByRole('listitem', {}));
+
+    return results.length;
+}
+
+function numberOfTicketsFoundThroughApi(actor: UsesAbilities, query: URLSearchParams): number {
+    const matches = UseSupportDeskApi.as(actor).get<TicketRepresentation[]>(`/tickets/search?${ query.toString() }`);
+
+    return matches.length;
 }

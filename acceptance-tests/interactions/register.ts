@@ -1,4 +1,4 @@
-import { Interaction } from '@serenity-js/core';
+import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ById, ByRole } from '@serenity-js/web';
 
 import { UseScenarioContext } from '@bloom-group/serenity-scenario-context';
@@ -11,24 +11,32 @@ export const register = () =>
         const credentials = LoginCredentialContext.random();
 
         if (actor.hasAbilityTo(BrowseTheWeb)) {
-            const page = await BrowseTheWeb.as(actor).currentPage();
-
-            await page.navigateTo('/register');
-            await page.locate(new ByRole('textbox', { name: 'Username', exact: true })).enterValue(credentials.username);
-            await page.locate(new ById('password')).enterValue(credentials.password);
-            await page.locate(new ByRole('button', { name: 'Register', exact: true })).click();
-
-            const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
-            if (outcome !== 'Account registered, please log in') {
-                throw new Error(`Registering failed: ${ outcome }`);
-            }
+            await registerThroughFrontend(actor, credentials);
         }
         else {
-            UseSupportDeskApi.as(actor).post<AccountRepresentation>('/register', {
-                username: credentials.username,
-                password: credentials.password,
-            });
+            registerThroughApi(actor, credentials);
         }
 
         UseScenarioContext.as(actor).add(credentials, { actor: actor.name });
     });
+
+async function registerThroughFrontend(actor: UsesAbilities, credentials: LoginCredentialContext): Promise<void> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+
+    await page.navigateTo('/register');
+    await page.locate(new ByRole('textbox', { name: 'Username', exact: true })).enterValue(credentials.username);
+    await page.locate(new ById('password')).enterValue(credentials.password);
+    await page.locate(new ByRole('button', { name: 'Register', exact: true })).click();
+
+    const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
+    if (outcome !== 'Account registered, please log in') {
+        throw new Error(`Registering failed: ${ outcome }`);
+    }
+}
+
+function registerThroughApi(actor: UsesAbilities, credentials: LoginCredentialContext): void {
+    UseSupportDeskApi.as(actor).post<AccountRepresentation>('/register', {
+        username: credentials.username,
+        password: credentials.password,
+    });
+}

@@ -1,4 +1,4 @@
-import { Question } from '@serenity-js/core';
+import { Question, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ById } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
@@ -7,6 +7,12 @@ import { UseSupportDeskApi } from '../use-support-desk-api';
 import { TicketPriority, TicketStatus } from '../interactions/raise-ticket';
 import {TicketContext} from "../interactions/ticket-context";
 
+interface TicketDetails {
+    subject: string;
+    priority: TicketPriority;
+    status: TicketStatus;
+}
+
 export function ticket(label?: string) {
     const description = label ? `ticket labelled ${ label }` : 'the ticket in the spotlight';
 
@@ -14,25 +20,31 @@ export function ticket(label?: string) {
         const qualifiers: Qualifiers = label ? { label } : {};
         const ticketContext = UseScenarioContext.as(actor).find(TicketContext, qualifiers);
 
-        if (actor.hasAbilityTo(BrowseTheWeb)) {
-            const page = await BrowseTheWeb.as(actor).currentPage();
-            await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
-
-            return {
-                subject: await page.locate(new ById('ticket-subject')).text(),
-                priority: await page.locate(new ById('ticket-priority')).text() as TicketPriority,
-                status: await page.locate(new ById('ticket-status')).text() as TicketStatus,
-            };
-        }
-
-        const representation = UseSupportDeskApi.as(actor).get<TicketRepresentation>(`/tickets/${ ticketContext.id }`);
-
-        return {
-            subject: representation.subject,
-            priority: representation.priority,
-            status: representation.status,
-        };
+        return actor.hasAbilityTo(BrowseTheWeb)
+            ? await ticketThroughFrontend(actor, ticketContext)
+            : ticketThroughApi(actor, ticketContext);
     });
+}
+
+async function ticketThroughFrontend(actor: UsesAbilities, ticketContext: TicketContext): Promise<TicketDetails> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+    await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
+
+    return {
+        subject: await page.locate(new ById('ticket-subject')).text(),
+        priority: await page.locate(new ById('ticket-priority')).text() as TicketPriority,
+        status: await page.locate(new ById('ticket-status')).text() as TicketStatus,
+    };
+}
+
+function ticketThroughApi(actor: UsesAbilities, ticketContext: TicketContext): TicketDetails {
+    const representation = UseSupportDeskApi.as(actor).get<TicketRepresentation>(`/tickets/${ ticketContext.id }`);
+
+    return {
+        subject: representation.subject,
+        priority: representation.priority,
+        status: representation.status,
+    };
 }
 
 export function expectedTicket(label?: string) {

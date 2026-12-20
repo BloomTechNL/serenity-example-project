@@ -1,4 +1,4 @@
-import { Interaction } from '@serenity-js/core';
+import { Interaction, UsesAbilities } from '@serenity-js/core';
 import { BrowseTheWeb, ByCss, ByRole } from '@serenity-js/web';
 
 import { Qualifiers, UseScenarioContext } from '@bloom-group/serenity-scenario-context';
@@ -19,23 +19,31 @@ export const changeTicketSubject = (newSubject: string, label?: string) =>
             const ticketContext = piece.value;
 
             if (actor.hasAbilityTo(BrowseTheWeb)) {
-                const page = await BrowseTheWeb.as(actor).currentPage();
-
-                await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
-                await page.locate(new ByRole('textbox', { name: 'New subject', exact: true })).enterValue(newSubject);
-                await page.locate(new ByRole('button', { name: 'Change subject', exact: true })).click();
-
-                const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
-                if (outcome !== 'Subject changed') {
-                    throw new Error(`Changing the subject failed: ${ outcome }`);
-                }
+                await changeTicketSubjectThroughFrontend(actor, ticketContext, newSubject);
             }
             else {
-                UseSupportDeskApi.as(actor).post<TicketRepresentation>(
-                    `/tickets/${ ticketContext.id }/subject`, { subject: newSubject }, 200,
-                );
+                changeTicketSubjectThroughApi(actor, ticketContext, newSubject);
             }
 
             piece.replace(ticketContext.changeSubject(newSubject));
         },
     );
+
+async function changeTicketSubjectThroughFrontend(actor: UsesAbilities, ticketContext: TicketContext, newSubject: string): Promise<void> {
+    const page = await BrowseTheWeb.as(actor).currentPage();
+
+    await page.navigateTo(`/tickets/${ encodeURIComponent(ticketContext.id) }`);
+    await page.locate(new ByRole('textbox', { name: 'New subject', exact: true })).enterValue(newSubject);
+    await page.locate(new ByRole('button', { name: 'Change subject', exact: true })).click();
+
+    const outcome = await page.locate(new ByCss('[role="status"], [role="alert"]')).text();
+    if (outcome !== 'Subject changed') {
+        throw new Error(`Changing the subject failed: ${ outcome }`);
+    }
+}
+
+function changeTicketSubjectThroughApi(actor: UsesAbilities, ticketContext: TicketContext, newSubject: string): void {
+    UseSupportDeskApi.as(actor).post<TicketRepresentation>(
+        `/tickets/${ ticketContext.id }/subject`, { subject: newSubject }, 200,
+    );
+}
